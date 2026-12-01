@@ -1,4 +1,4 @@
-src/main/resources/.session
+/src/main/resources/.session
 
 .gradle
 build/
