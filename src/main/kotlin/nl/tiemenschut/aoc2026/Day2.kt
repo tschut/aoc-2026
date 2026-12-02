@@ -23,9 +23,7 @@ fun main() {
         }
 
         part2 { input ->
-            val counts = input.groupingBy { it }.eachCount()
-
-            (counts.values.sum() - 5) * 6 + 25
+            (input.count() - 5) * 6 + 25
         }
     }
 }
