@@ -11,18 +11,13 @@ fun main() {
         fun String.shortestSequence(): Int {
             var patternLength = 1
             while (true) {
-                val zipped = chunked(patternLength).fold("?".repeat(patternLength)) { acc, chunk ->
-                    val chonkyChunk = chunk + "?".repeat(acc.length - chunk.length)
-                    chonkyChunk.zip(acc) { c1, c2 ->
-                        if (c1 == c2) c1
+                chunked(patternLength).reduce { acc, s ->
+                    s.padEnd(patternLength, '?').zip(acc) { c1, c2 ->
+                        if (c1 == c2 || c2 == '?') c1
                         else if (c1 == '?') c2
-                        else if (c2 == '?') c1
                         else '!'
-                    }.joinToString(separator = "")
-                }
-                if ('!' in zipped) {
-                    patternLength++
-                } else return patternLength
+                    }.joinToString("")
+                }.takeIf { '!' in it }?.let { patternLength++ } ?: return patternLength
             }
         }
 
