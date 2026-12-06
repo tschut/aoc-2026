@@ -3,8 +3,10 @@ package nl.tiemenschut.aoc2026
 import nl.tiemenschut.aoc.lib.dsl.aoc
 import nl.tiemenschut.aoc.lib.dsl.day
 import nl.tiemenschut.aoc.lib.dsl.parser.InputParser
-import nl.tiemenschut.aoc.lib.util.grid.Grid
+import nl.tiemenschut.aoc.lib.util.points.Point
 import nl.tiemenschut.aoc.lib.util.points.by
+import java.util.*
+import kotlin.math.min
 
 fun main() {
     class LightGrid {
@@ -17,8 +19,9 @@ fun main() {
             connections.add(connection.second to connection.first)
         }
 
+        fun connections(light: Int): Set<Int> = connections.filter { it.first == light }.map { it.second }.toSet()
+
         fun lights(): Set<Int> = connections.map { it.first }.toSet()
-        fun isConnected(a: Int, b: Int) = connections.any { it.first == a && it.second == b }
 
         fun remove(light: Int) = connections.removeIf { it.first == light || it.second == light }
 
@@ -56,41 +59,50 @@ fun main() {
             rings(lightGrid).last().first()
         }
 
-        fun Grid<Int>.print() {
-            for (y in 0 until height()) {
-                for (x in 0 until width()) {
-                    print(this[x by y].toString().padStart(5, ' '))
-                }
-                println()
-            }
-            println()
-        }
-
         part2(submit = false) { lightGrid ->
-            val rings = rings(lightGrid)
-            val gridSize = rings.first().size / 4 + 1
-            val center = gridSize / 2 by gridSize / 2
-
-            val grid = Grid(List(gridSize) { MutableList(gridSize) { 0 } })
-            grid[center] = rings.last().last()
-            var nextSides = listOf(grid[center])
-            for (ring in rings.reversed().drop(1)) {
-                val groupedLights = ring
-                    .groupBy { light -> nextSides.count { sideLight -> lightGrid.isConnected(sideLight, light) } }
-                if (nextSides.size == 4) {
-                    nextSides = nextSides.shuffled() // lol
-                    grid[center.up()] = nextSides[0]
-                    grid[center.down()] = nextSides[1]
-                    grid[center.left()] = nextSides[2]
-                    grid[center.right()] = nextSides[3]
-                } else {
-
+            fun Int.distanceTo(target: Int): Int {
+                val visited = mutableSetOf(this)
+                var shortest = Int.MAX_VALUE
+                val queue = ArrayDeque(listOf(this to 0))
+                loop@ while (queue.isNotEmpty()) {
+                    val current = queue.removeFirst()
+                    lightGrid.connections(current.first).forEach { connection ->
+                        if (connection == target) {
+                            shortest = min(shortest, current.second + 1)
+                            break@loop
+                        }
+                        if (visited.add(connection)) queue.add(connection to current.second + 1)
+                    }
                 }
-
-                break
+                return shortest
             }
 
-            grid.print()
+            fun pointsOnCircle(start: Point<Int>, distance: Int): MutableSet<Point<Int>> {
+                val circles = mutableSetOf<Point<Int>>()
+                for (d in (0..distance)) {
+                    circles.add(start + (d by distance - d))
+                    circles.add(start + (distance - d by d))
+                    circles.add(start + (d by -(distance - d)))
+                    circles.add(start + (distance - d by (-d)))
+                    circles.add(start - (d by distance - d))
+                    circles.add(start - (distance - d by d))
+                    circles.add(start - (d by -(distance - d)))
+                    circles.add(start - (distance - d by (-d)))
+                }
+                return circles
+            }
+
+            val known = listOf(47 by 30 to 1, 29 by 59 to 2, 56 by 35 to 3)
+            val targetLight = 2026
+            val distances = known.map { l -> l.second.distanceTo(targetLight) }
+
+            val circles = known.mapIndexed { i, p ->
+                pointsOnCircle(p.first, distances[i])
+            }
+
+            // this gives 19 points, the answer is one of these...
+            val triangulated = circles[0].intersect(circles[1]).intersect(circles[2])
+            println()
         }
     }
 }
